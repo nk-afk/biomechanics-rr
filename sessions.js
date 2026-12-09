@@ -12,7 +12,7 @@
 
   /* ---- day switch -------------------------------------------------------------------------------- */
   document.getElementById('daySeg').innerHTML = B.days.map(function (d) {
-    return '<a class="tab' + (d.n === B.day ? ' active' : '') + '" href="sessions.html' + (d.n === 1 ? '' : '?day=' + d.n) + '"' + (d.n === B.day ? ' aria-current="page"' : '') + '>Day ' + d.n + '</a>';
+    return '<a class="tab' + (d.n === B.day ? ' active' : '') + '" href="index.html' + (d.n === 1 ? '' : '?day=' + d.n) + '"' + (d.n === B.day ? ' aria-current="page"' : '') + '>Day ' + d.n + '</a>';
   }).join('');
 
   /* ---- the day's numbers ------------------------------------------------------------------------- */

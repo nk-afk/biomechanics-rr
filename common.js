@@ -53,8 +53,8 @@ window.BioUI = (function () {
   }
   function outside(v, range) { return v < range[0] || v > range[1]; }
 
-  // where the coach came in from: Squad (default) or Players — kept on every link deeper in
-  var FROM = new URLSearchParams(location.search).get('from') === 'players' ? 'players' : 'squad';
+  // where the coach came in from: Sessions (default) or Players — kept on every link deeper in
+  var FROM = new URLSearchParams(location.search).get('from') === 'players' ? 'players' : 'sessions';
   var FROM_Q = FROM === 'players' ? '&from=players' : '';
   /* the trial day travels on every link (?day=1|2|3); a player opens on a day he played */
   var DAY_Q = B.day === 1 ? '' : '&day=' + B.day;
@@ -62,7 +62,7 @@ window.BioUI = (function () {
   function setNav() {
     if (B.day !== 1) [].forEach.call(document.querySelectorAll('a[href="index.html"],a[href="players.html"],a[href="sessions.html"]'), function (a) { a.href = a.getAttribute('href') + '?day=' + B.day; });
     if (FROM !== 'players') return;
-    var sq = document.getElementById('navSquad'), pl = document.getElementById('navPlayers');
+    var sq = document.getElementById('navSessions'), pl = document.getElementById('navPlayers');
     if (sq) { sq.classList.remove('active'); sq.removeAttribute('aria-current'); }
     if (pl) pl.classList.add('active');
   }

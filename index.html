@@ -3,23 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Squad · Biomechanics · Meridian</title>
+<title>Sessions · Biomechanics RR · Meridian</title>
 <link rel="stylesheet" href="design-system/tokens.css">
 <link rel="stylesheet" href="design-system/components.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css?v=104">
 <script src="design-system/format.js"></script>
-<script src="design-system/dropdown.js"></script>
 <script src="design-system/overlay.js"></script>
 <script src="design-system/table.js"></script>
 <script src="design-system/toast.js"></script>
 <script src="data.js?v=104"></script>
 <script src="common.js?v=104"></script>
-<script src="charts.js?v=104"></script>
 <script src="skeleton.js?v=104"></script>
 <script src="clips/footage.js?v=104"></script>
 <script src="clips.js?v=104"></script>
+<script src="charts.js?v=104"></script>
 <script src="findings.js?v=104"></script>
 <script src="attention.js?v=104"></script>
 </head>
@@ -28,9 +27,8 @@
   <aside class="sidebar">
     <div class="side-logo"><img class="logo" src="design-system/assets/meridian-logo-white.svg" alt="Meridian"></div>
     <nav class="side-nav">
-      <a class="nav-item active" href="index.html" aria-current="page"><i class="ph ph-users-three"></i>Squad</a>
-      <a class="nav-item" href="players.html" id="navPlayers"><i class="ph ph-user"></i>Players</a>
-      <a class="nav-item" href="sessions.html"><i class="ph ph-calendar-dots"></i>Sessions</a>
+      <a class="nav-item active" href="index.html" id="navSessions" aria-current="page"><i class="ph ph-calendar-dots"></i>Sessions</a>
+      <a class="nav-item" href="players.html"><i class="ph ph-user"></i>Players</a>
     </nav>
     <div class="side-foot">
       <div class="side-user"><span class="avatar">C</span>Coaching staff</div>
@@ -40,62 +38,71 @@
   <main class="page">
     <header class="app-header">
       <span class="ctx" id="ctx"></span>
-      <div class="field"><i class="ph ph-magnifying-glass"></i><input class="input filled" id="q" placeholder="Search players" aria-label="Search players"></div>
     </header>
 
     <div class="page-head">
-      <div class="ph-row"><h1 class="ph-title" id="title"></h1>
-        <div class="ph-actions"><a class="btn sm" href="players.html"><i class="ph ph-user"></i>All players</a></div></div>
+      <div class="ph-row"><h1 class="ph-title">Sessions</h1><div class="segment" id="daySeg" aria-label="Day"></div></div>
       <span class="ph-sub" id="pageSub"></span>
     </div>
 
-    <!-- The team view: how the group is doing and what the staff should do. Individuals live on Players. -->
-
-    <!-- 1 · The squad at a glance -->
+    <!-- One overview per trial day (Catapult's session report): totals, highs and lows, every player -->
     <section class="page-section">
-      <div class="card glance">
-        <div class="sq-glance">
-          <div class="kpis" id="kpis"></div>
-          <div class="sq-ready" id="ready"></div>
-        </div>
-        <div class="glance-cond" id="cond"></div>
-      </div>
+      <div class="sec-head"><h2 class="sec-title" id="dayTitle"></h2><span class="soft" id="dayNote"></span></div>
+      <div class="kpis" id="dayKpis"></div>
     </section>
 
-    <!-- 2 · For the staff: what each coach should look at, and the next session -->
     <section class="page-section">
-      <div class="sec-head"><h2 class="sec-title">For the staff</h2><span class="soft" id="staffNote"></span></div>
-      <div class="grid">
-        <div class="card span-8 sq-staff" id="staff"></div>
-        <div class="card span-4 stack" id="next"></div>
-      </div>
+      <div class="sec-head"><h2 class="sec-title">Highs and lows</h2><span class="soft">Across today's players · select one to open that delivery or player</span></div>
+      <div class="grid" id="highs"></div>
     </section>
 
-    <!-- 3 · Across the squad: patterns shared by several players, or ruled out -->
-    <section class="page-section">
-      <div class="sec-head"><h2 class="sec-title">Across the squad</h2><span class="soft">Is it one player, or the group? Group patterns are fixed in training, one player's in his own work</span></div>
-      <div class="grid" id="patterns"></div>
-    </section>
-
-    <!-- 4 · How each unit did today, against the camp -->
-    <section class="page-section">
-      <div class="sec-head"><h2 class="sec-title">How the units did</h2><span class="soft" id="unitNote"></span></div>
-      <div class="grid" id="units"></div>
-    </section>
-
-    <!-- 5 · The session plan, block by block -->
-    <section class="page-section">
-      <div class="sec-head"><h2 class="sec-title">The session plan, block by block</h2><span class="soft">Every bowler, all three nets</span></div>
+    <section class="page-section" id="bowlSec">
+      <div class="sec-head"><h2 class="sec-title">Bowlers</h2><span class="soft">Select a bowler to open his day</span></div>
       <div class="table-wrap">
-        <table class="dtable" id="blocks">
-          <thead><tr><th>Block</th><th>What it tested</th><th class="num">Balls</th><th class="num">Pace, quicks</th><th class="num">Good length</th><th class="num">Full or yorker</th><th class="num">False shots drawn</th></tr></thead>
+        <table class="dtable" data-sortable id="bowlTable">
+          <thead><tr>
+            <th class="sortable">Player</th>
+            <th class="sortable num">Deliveries</th>
+            <th class="sortable num">Fastest ball, km/h</th>
+            <th class="sortable num">Average ball speed, km/h</th>
+            <th class="sortable num">Top run-up speed, km/h</th>
+            <th class="sortable num">Load</th>
+            <th class="sortable num">Peak impact, g</th>
+            <th class="sortable num">Distance, m</th>
+          </tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </section>
 
+    <section class="page-section" id="batSec">
+      <div class="sec-head"><h2 class="sec-title">Batters</h2><span class="soft">Select a batter to open his day</span></div>
+      <div class="table-wrap">
+        <table class="dtable" data-sortable id="batTable">
+          <thead><tr>
+            <th class="sortable">Player</th>
+            <th class="sortable num">Balls faced</th>
+            <th class="sortable num">In control</th>
+            <th class="sortable num">False shots</th>
+            <th class="sortable num">Distance, m</th>
+            <th class="sortable num">Top speed, km/h</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </div>
-<script src="squad.js?v=104"></script>
+
+<dialog class="drawer lg" id="sessDrawer">
+  <div class="drw-head">
+    <h2 class="drw-title" id="drwTitle"></h2>
+    <button class="icon-btn plain" data-close aria-label="Close"><i class="ph ph-x"></i></button>
+  </div>
+  <div class="drw-body" id="drwBody"></div>
+  <div class="drw-foot" id="drwFoot"></div>
+</dialog>
+
+<script src="sessions.js?v=104"></script>
 </body>
 </html>
