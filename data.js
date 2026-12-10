@@ -441,25 +441,25 @@ window.BIO = (function () {
   /* ---- Flags: what moved, in the reports' words ---------------------------------- */
   var flags = [
     { player: 'p07', area: 'bowling', key: 'front_knee', level: 'outside', section: 'action',
-      marker: 'Front knee at landing', text: 'Bent more as it landed in his last 12 balls: 158° to 153° (camp range 156–160°)', since: 'Last two overs' },
+      marker: 'Front knee at landing', text: 'Bent more as it landed: 158° over his first 30 balls, 153° over his last 12', since: 'Last two overs' },
     { player: 'p07', area: 'bowling', key: 'shoulder_twist', level: 'outside', section: 'action',
-      marker: 'Shoulder twist', text: 'Twisted further in his last 12 balls: 24° to 28° (camp range 22–27°)', since: 'Last two overs' },
+      marker: 'Shoulder twist', text: 'Twisted further: 24° over his first 30 balls, 28° over his last 12', since: 'Last two overs' },
     { player: 'p07', area: 'bowling', key: 'separation', level: 'outside', section: 'separation',
-      marker: 'Shoulder-hip separation', text: 'Fell from about 38° to 31° in his last over, below his camp range of 36–40°. Those balls were 1.3 km/h slower', since: 'Last over' },
+      marker: 'Shoulder-hip separation', text: 'Fell from about 38° over his first 30 balls to 31° in his last over. Those balls were 1.3 km/h slower', since: 'Last over' },
     { player: 'p07', area: 'bowling', key: 'pace', level: 'watch', section: 'speed',
       marker: 'Release speed', text: 'Pace balls 2.4 km/h slower over his last 12 balls, off a 0.10 m/s slower run-up', since: 'From ball 31' },
     { player: 'p07', area: 'bowling', key: 'rel_width', level: 'watch', section: 'release',
       marker: 'Release point', text: 'Drifted 4 cm wider and 3 cm lower over his last 12 balls', since: 'From ball 31' },
     { player: 'p02', area: 'batting', key: 'foot_across', level: 'outside', section: 'issue',
-      marker: 'Front foot across the line', text: 'On right-arm pace angled across him it lands 15 cm across (camp range 2–9 cm). All 4 false shots against pace came on that ball', since: 'This session' },
+      marker: 'Front foot across the line', text: 'On right-arm pace angled across him it lands 15 cm across, against 5 cm on other pace. All 4 false shots against pace came on that ball', since: 'This session' },
     { player: 'p02', area: 'batting', key: 'head_drift', level: 'outside', section: 'issue',
-      marker: 'Head drift to the off side', text: '7.2 cm on the ball angled across him (camp range 2.0–4.6 cm)', since: 'This session' },
+      marker: 'Head drift to the off side', text: '7.2 cm on the ball angled across him, against 2.4 cm on other pace', since: 'This session' },
     { player: 'p02', area: 'batting', key: 'head_off_line', level: 'outside', section: 'technique',
-      marker: 'Head off the line of the ball', text: '8.3 cm across all balls, 10.7 cm on the ball angled across him (camp range 5.2–7.4 cm)', since: 'This session' },
+      marker: 'Head off the line of the ball', text: '10.7 cm on the ball angled across him, against 6.9 cm on other pace', since: 'This session' },
     { player: 'p02', area: 'batting', key: 'first_move', level: 'watch', section: 'quick',
-      marker: 'First movement against 140+', text: 'Starts 58 ms before release above 140 km/h (112 ms up to 140), so about 105 ms less time set. He has done this all camp', since: 'All camp' },
+      marker: 'First movement against 140+', text: 'Starts 58 ms before release above 140 km/h (112 ms up to 140), so about 105 ms less time set. It happened on all 5 of those balls', since: 'Today' },
     { player: 'p10', area: 'running', key: 'landing_lr', level: 'watch', section: 'running',
-      marker: 'Landing, left vs right', text: 'Left side taking 7% more on landing in his sprints (camp range 1–5%)', since: 'This session' }
+      marker: 'Landing, left vs right', text: 'Left side taking about 7% more than the right on landing, in every sprint today', since: 'This session' }
   ];
   var RANK = { outside: 2, watch: 1, normal: 0, none: -1, na: -1 };
   function flagsFor(id) { return flags.filter(function (f) { return f.player === id; }).sort(function (a, b) { return RANK[b.level] - RANK[a.level]; }); }
@@ -485,12 +485,14 @@ window.BIO = (function () {
       var cur = round(mean(avgVals), d.dp), range, usual;
       var anchored = ANCHOR_RANGE[p.id] && ANCHOR_RANGE[p.id][d.key];
       var flag = flags.filter(function (f) { return f.player === p.id && f.key === d.key; })[0] || null;
-      if (anchored) range = anchored.slice();
-      else if (flag && p.id === 'p10') range = [1, 5];
-      else { usual = usualOf(p, d); var half = d.sd * 2.2; range = [round(usual - half, d.dp), round(usual + half, d.dp)]; }
+      /* No history for trialists (his own range arrives in Camp 3). "His range" is his EARLY range today:
+         the spread over his first ~30 balls (10 sprints, 8 throws), so a late-spell change shows against it. */
+      var early = Math.max(6, Math.min(30, Math.round(ev.length * 0.715)));
+      var ev0 = avgVals.slice(0, early).filter(function (v) { return v !== null; }), m0 = mean(ev0), s0 = sd(ev0);
+      if (m0 === null) range = [0, 0];                // computed from his own early balls for everyone (no hand-set ranges)
+      else { var half = Math.max(2 * s0, d.sd * 1.5); range = [round(m0 - half, d.dp), round(m0 + half, d.dp)]; }
       usual = round((range[0] + range[1]) / 2, d.dp + 1);
-      var trend = att.slice(0, -1).map(function (here) { return here ? round(range[0] + (0.15 + r() * 0.7) * (range[1] - range[0]), d.dp) : null; });
-      trend.push(cur);
+      var trend = [cur];                            // no earlier sessions
       var first30 = ev.length > 30 ? round(mean(avgVals.slice(0, 30)), d.dp) : null, last12 = ev.length > 30 ? round(mean(avgVals.slice(-12)), d.dp) : null;
       var av = ANCHOR_VALUES[p.id] && ANCHOR_VALUES[p.id][d.key], angledFixed = null;
       if (av && area === 'bowling') { cur = av[0]; first30 = av[1]; last12 = av[2]; }
@@ -498,15 +500,28 @@ window.BIO = (function () {
       trend[trend.length - 1] = cur;               // this session = the reported value
       var outs = vals.filter(function (v) { return v !== null && (v < range[0] || v > range[1]); }).length;
       var angledVals = area === 'batting' ? ev.filter(function (e) { return e.faced === (p.hand === 'L' ? 'angled' : 'angled'); }).map(function (e) { return e.vals[d.key]; }) : [];
-      return { def: d, range: range, usual: usual, trend: trend, current: cur, first30: first30, last12: last12,
-        diff: cur === null ? null : round(cur - usual, d.dp), level: flag ? flag.level : 'normal', flag: flag,
-        team: area === 'batting' ? TEAM_BAT[d.key] : null, angled: angledFixed !== null ? angledFixed : angledVals.length ? round(mean(angledVals), d.dp) : null,
+      var late = last12 !== null && (last12 < range[0] || last12 > range[1]);
+      return { def: d, range: range, usual: usual, trend: trend, current: cur, first30: first30, last12: last12, early: early,
+        earlyLabel: 'first ' + early + ' ' + (area === 'running' ? 'sprints' : area === 'fielding' ? 'throws' : 'balls'),
+        diff: cur === null ? null : round(cur - usual, d.dp), level: flag ? flag.level : late ? 'watch' : 'normal', flag: flag,
+        team: null, angled: angledFixed !== null ? angledFixed : angledVals.length ? round(mean(angledVals), d.dp) : null,
         events: vals, eventLabels: ev.map(function (e) { return e.label; }),
         spread: round(sd(vals), 1), outsideCount: outs };
     });
     rows.meta = ev;
     return (CACHE[k] = rows);
   }
+
+  /* ---- Today's group: the other trialists of the same kind on the same day -------------------- */
+  function kindOf(p) { return p.role === 'pace' ? 'pace' : p.role === 'spin' ? 'spin' : 'bat'; }
+  var KIND_LABEL = { pace: 'pace bowlers', spin: 'spinners', bat: 'batters' };
+  function groupOf(p, area, key) {          // [{ p, v }] for everyone of his kind today, him included, highest first
+    return players.filter(function (x) { return kindOf(x) === kindOf(p) && areasOf(x).indexOf(area) > -1; }).map(function (x) {
+      var r = profile(x, area).filter(function (y) { return y.def.key === key; })[0];
+      return { p: x, v: r ? r.current : null };
+    }).filter(function (o) { return o.v !== null; }).sort(function (a, b) { return b.v - a.v; });
+  }
+  function groupMean(p, area, key) { var g = groupOf(p, area, key).filter(function (o) { return o.p.id !== p.id; }); return g.length ? round(mean(g.map(function (o) { return o.v; })), 2) : null; }
 
   /* ---- Status ---------------------------------------------------------------------- */
   function areaStatus(p, area) {
@@ -609,7 +624,8 @@ window.BIO = (function () {
     BALL: BALL, LENGTH: LENGTH, FACED: FACED, CAM: CAM, flags: flags, RANK: RANK, NORMAL_MIN: NORMAL_MIN, notes: notes,
     byId: byId, isBowler: isBowler, areasOf: areasOf, initials: initials, statusOf: statusOf, flagsFor: flagsFor,
     attendanceOf: attendanceOf, baselineOf: baselineOf, flagHistory: flagHistory, profile: profile, eventsOf: eventsOf,
-    bowlingLoad: bowlingLoad, runningLoad: runningLoad, deliveries: deliveries, mean: mean, round: round,
+    bowlingLoad: bowlingLoad, runningLoad: runningLoad, deliveries: deliveries,
+    groupOf: groupOf, groupMean: groupMean, kindOf: kindOf, KIND_LABEL: KIND_LABEL, mean: mean, round: round,
     bioOf: bioOf, facedPerSession: facedPerSession, runPerSession: runPerSession
   };
 })();

@@ -8,23 +8,23 @@
 <link rel="stylesheet" href="design-system/components.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=104">
+<link rel="stylesheet" href="app.css?v=114">
 <script src="design-system/format.js"></script>
 <script src="design-system/overlay.js"></script>
 <script src="design-system/toast.js"></script>
-<script src="data.js?v=104"></script>
-<script src="common.js?v=104"></script>
-<script src="charts.js?v=104"></script>
+<script src="data.js?v=114"></script>
+<script src="common.js?v=114"></script>
+<script src="charts.js?v=114"></script>
 <script src="design-system/clip-player.js"></script>
-<script src="skeleton.js?v=104"></script>
-<script src="clips/footage.js?v=104"></script>
-<script src="clips/poses2d.js?v=104"></script>
-<script src="clips.js?v=104"></script>
-<script src="replayer.js?v=104"></script>
-<script src="kinogram.js?v=104"></script>
-<script src="findings.js?v=104"></script>
-<script src="attention.js?v=104"></script>
-<script src="profile.js?v=104"></script>
+<script src="skeleton.js?v=114"></script>
+<script src="clips/footage.js?v=114"></script>
+<script src="clips/poses2d.js?v=114"></script>
+<script src="clips.js?v=114"></script>
+<script src="replayer.js?v=114"></script>
+<script src="kinogram.js?v=114"></script>
+<script src="findings.js?v=114"></script>
+<script src="attention.js?v=114"></script>
+<script src="profile.js?v=114"></script>
 </head>
 <body>
 <div class="app">
@@ -97,8 +97,15 @@
           <div class="chart-head"><span class="eyebrow" id="sumHead">This delivery</span></div>
           <dl class="pf-facts" id="sumFacts"></dl>
           <div class="mrows" id="momRows"></div>
+          <p class="chart-note">Grey band: his own first 30 balls today, not a target. Amber or red: a change bigger than his own ball-to-ball variation in those balls. It is a prompt to watch the clip, not a verdict on his action.</p>
         </div>
       </div>
+    </section>
+
+    <!-- 1b · Against today's group (Biomechanics only): his day against the other trialists of his kind -->
+    <section class="page-section" id="groupSec" hidden>
+      <div class="sec-head"><h2 class="sec-title" id="groupTitle"></h2><span class="soft" id="groupNote"></span></div>
+      <div class="card" id="groupCard"></div>
     </section>
 
     <!-- 2 · Each section in full, its clip inside it (no separate Findings row) -->
@@ -114,6 +121,6 @@
   <div class="dlg-head"><h2 class="dlg-title" id="clipDlgTitle">Clip</h2><button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><i class="ph ph-x"></i></button></div>
   <div class="dlg-body"><div id="clipHost"></div></div>
 </dialog>
-<script src="player.js?v=104"></script>
+<script src="player.js?v=114"></script>
 </body>
 </html>

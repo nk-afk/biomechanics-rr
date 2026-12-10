@@ -26,7 +26,7 @@ window.BioReplay = (function () {
 
     host.innerHTML =
       '<div class="replay-bar"><div class="segment rp-views"></div>' +
-      '<label class="switch rp-ghost"><input type="checkbox" class="rp-ghost-sw" checked><span class="track"></span>Show usual pose</label></div>' +
+      '<label class="switch rp-ghost"><input type="checkbox" class="rp-ghost-sw" checked><span class="track"></span>Show his early pose</label></div>' +
       '<div class="rp-slot"></div><p class="rp-note" hidden></p>';
     var seg = host.querySelector('.rp-views'), slot = host.querySelector('.rp-slot'), note = host.querySelector('.rp-note'), ghostSw = host.querySelector('.rp-ghost');
     var VIEW_LABEL = function (v) { return v === 'side' ? 'Side-on' : (st.area === 'bowling' ? 'Behind the bowler' : 'Front-on'); };
@@ -92,7 +92,7 @@ window.BioReplay = (function () {
       K.draw(svg, st.area, st.view, st.t, vals(), {
         selected: st.key, showOverlay: near, value: v, level: levelOf(r),
         text: d.label + ' ' + U.val(v, d.unit, d.dp),
-        sub: 'camp range ' + U.rangeText(r.range, d.unit, d.dp) + ' · ' + U.signed(Math.round((v - r.usual) * 10) / 10, d.unit, d.dp) + ' vs usual',
+        sub: 'his ' + r.earlyLabel + ' ' + U.rangeText(r.range, d.unit, d.dp) + ' · ' + U.signed(Math.round((v - r.usual) * 10) / 10, d.unit, d.dp) + ' vs his ' + r.earlyLabel,
         usual: st.ghost ? usual : null
       });
       showHint(near);

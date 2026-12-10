@@ -672,3 +672,11 @@ svg.rc-wagon{max-width:300px;margin:0 auto}
 /* ---- A section's answer with its own clip beside it (replaces the Findings row) ---- */
 .rpt-lead{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-5);align-items:start}
 .rpt-lead .clip{width:100%}
+
+/* ---- Trial camp: "his range" is his own first 30 balls today, not a norm, so the band is neutral grey (never green)
+   and an unchanged value is a neutral dot. Amber/red still mark a change bigger than his own early variation. ---- */
+.rb-band{background:color-mix(in srgb,var(--text) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 28%,transparent)}
+.rb-dot.normal{background:var(--text-muted)}
+.rb-dot.open{box-shadow:inset 0 0 0 2px var(--text-muted),0 0 0 2px var(--bg-surface)}
+.bp-band{background:color-mix(in srgb,var(--text) 7%,transparent);border-top-color:color-mix(in srgb,var(--text) 30%,transparent);border-bottom-color:color-mix(in srgb,var(--text) 30%,transparent)}
+.rb-dot.me{background:var(--accent)}

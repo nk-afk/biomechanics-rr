@@ -8,20 +8,20 @@
 <link rel="stylesheet" href="design-system/components.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=104">
+<link rel="stylesheet" href="app.css?v=114">
 <script src="design-system/format.js"></script>
 <script src="design-system/dropdown.js"></script>
 <script src="design-system/overlay.js"></script>
 <script src="design-system/table.js"></script>
 <script src="design-system/toast.js"></script>
-<script src="data.js?v=104"></script>
-<script src="common.js?v=104"></script>
-<script src="skeleton.js?v=104"></script>
-<script src="clips/footage.js?v=104"></script>
-<script src="clips.js?v=104"></script>
-<script src="charts.js?v=104"></script>
-<script src="findings.js?v=104"></script>
-<script src="attention.js?v=104"></script>
+<script src="data.js?v=114"></script>
+<script src="common.js?v=114"></script>
+<script src="skeleton.js?v=114"></script>
+<script src="clips/footage.js?v=114"></script>
+<script src="clips.js?v=114"></script>
+<script src="charts.js?v=114"></script>
+<script src="findings.js?v=114"></script>
+<script src="attention.js?v=114"></script>
 </head>
 <body>
 <div class="app">
@@ -50,7 +50,7 @@
     <section class="page-section">
       <div class="card">
         <div class="chart-head">
-          <span class="eyebrow">Camp so far<span class="chart-unit" id="sumUnit"></span></span>
+          <span class="eyebrow">Camp 1 so far<span class="chart-unit" id="sumUnit"></span></span>
           <span class="soft" id="sumNote"></span>
         </div>
         <div class="kpis" id="kpis"></div>
@@ -64,10 +64,10 @@
         <div class="dropdown" data-dropdown data-value="all" id="normDd">
           <button class="dd-btn" type="button"><i class="ph ph-chart-line-up"></i><span class="dd-value"></span><i class="ph ph-caret-down dd-caret"></i></button>
           <div class="dd-menu">
-            <button class="dd-opt" data-value="all">Any camp range</button>
-            <button class="dd-opt" data-value="ready">Camp range set</button>
-            <button class="dd-opt" data-value="forming">Range still forming</button>
-            <button class="dd-opt" data-value="load">Bowling load to watch</button>
+            <button class="dd-opt" data-value="all">Any status today</button>
+            <button class="dd-opt" data-value="outside">Changed late in the day</button>
+            <button class="dd-opt" data-value="watch">To watch</button>
+            <button class="dd-opt" data-value="normal">Steady today</button>
           </div>
         </div>
         <div class="fb-end"><span id="resultCount"></span><button class="fb-clear" type="button" id="clearBtn" hidden>Clear filters</button></div>
@@ -76,6 +76,6 @@
     </section>
   </main>
 </div>
-<script src="players.js?v=104"></script>
+<script src="players.js?v=114"></script>
 </body>
 </html>

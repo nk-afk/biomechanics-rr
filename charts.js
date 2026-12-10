@@ -11,7 +11,8 @@
    BioCharts.wagon(o)       where his attacking shots went, and how hard
    BioCharts.release(o)     point of release from behind the bowler
    BioCharts.scatter(o)     one measure against another, every ball
-   BioCharts.rangeRows(o)   each measure: camp range, today, a second marker, team
+   BioCharts.rangeRows(o)   each measure: his early range today, today, a second marker, today's group
+   BioCharts.group(o)       each measure: every trialist of his kind today as a dot, him filled
    BioCharts.timeline(o)    first movement → set → ball arrives, in seconds
    BioCharts.bars(o)        one bar per delivery, Catapult-style (+ optional same-unit line); a bar opens the ball's video
    BioCharts.bands(o)       one total split into ordered bands (speed bands)
@@ -38,7 +39,7 @@ window.BioCharts = (function () {
       if (v === null) return;
       var out = o.range && (v < o.range[0] || v > o.range[1]);
       var cls = 'bp-dot' + (o.cls ? ' ' + o.cls[i] : out ? ' out' : '') + (i === o.current ? ' current' : '') + (o.big ? ' big' : '');
-      var tip = (o.labels ? o.labels[i] + ' · ' : '') + f(v, o.unit, o.dp) + (o.tips ? ' · ' + o.tips[i] : '') + (out && !o.cls ? ' · outside his range' : '');
+      var tip = (o.labels ? o.labels[i] + ' · ' : '') + f(v, o.unit, o.dp) + (o.tips ? ' · ' + o.tips[i] : '') + (out && !o.cls ? ' · differs from his first balls today' : '');
       s += (o.clickable ? '<button type="button" data-i="' + (o.index ? o.index[i] : i) + '"' : '<span') + ' class="' + cls + '" style="left:' + ((i + 0.5) / n * 100) + '%;bottom:' + pos(v) + '%" data-tip="' + esc(tip) + '"' +
            (o.clickable ? ' aria-label="' + esc(tip) + '"></button>' : '></span>');
     });
@@ -100,7 +101,7 @@ window.BioCharts = (function () {
     var W = 360, H = 200, xs = function (w) { return 20 + (w - o.x[0]) / (o.x[1] - o.x[0]) * (W - 40); }, ys = function (h) { return H - 20 - (h - o.y[0]) / (o.y[1] - o.y[0]) * (H - 40); };
     var s = '<svg class="rc-release" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Point of release">';
     if (o.zone) s += '<rect class="rc-zonebox" x="' + xs(o.zone[0]).toFixed(1) + '" y="' + ys(o.zone[3]).toFixed(1) + '" width="' + (xs(o.zone[1]) - xs(o.zone[0])).toFixed(1) + '" height="' + (ys(o.zone[2]) - ys(o.zone[3])).toFixed(1) + '" rx="4"/>' +
-      '<text class="rc-zlabel" x="' + (xs(o.zone[0]) + 4).toFixed(1) + '" y="' + (ys(o.zone[3]) - 4).toFixed(1) + '">his usual zone</text>';
+      '<text class="rc-zlabel" x="' + (xs(o.zone[0]) + 4).toFixed(1) + '" y="' + (ys(o.zone[3]) - 4).toFixed(1) + '">his first 30 balls</text>';
     [o.x[0], (o.x[0] + o.x[1]) / 2, o.x[1]].forEach(function (w) { s += '<text class="rc-zlabel" x="' + xs(w).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + Math.round(w) + ' cm</text>'; });
     [o.y[0], o.y[1]].forEach(function (h) { s += '<text class="rc-zlabel" x="2" y="' + (ys(h) + 3).toFixed(1) + '">' + Math.round(h) + '</text>'; });
     o.balls.forEach(function (b) {
@@ -133,13 +134,13 @@ window.BioCharts = (function () {
         '<span class="rc-label">' + d.label + ' <span class="soft">' + d.unit + '</span>' + '' + '</span>' +
         '<span class="rangebar rc-bar">' +
           '<span class="rb-band" style="left:' + pos(r.range[0]) + '%;width:' + (pos(r.range[1]) - pos(r.range[0])) + '%"></span>' +
-          (r.team !== null && r.team !== undefined ? '<span class="rc-team" style="left:' + pos(r.team) + '%" data-tip="Team average today ' + f(r.team, d.unit, d.dp) + '"></span>' : '') +
+          (r.team !== null && r.team !== undefined ? '<span class="rc-team" style="left:' + pos(r.team) + '%" data-tip="' + esc(o.teamLabel || 'Group average today') + ' ' + f(r.team, d.unit, d.dp) + '"></span>' : '') +
           (r.angled !== null && r.angled !== undefined ? '<span class="rb-dot open' + (outB ? ' outside' : '') + '" style="left:' + pos(r.angled) + '%" data-tip="' + esc(o.secondLabel || 'Second') + ' ' + f(r.angled, d.unit, d.dp) + '"></span>' : '') +
           '<span class="rb-dot ' + (outA ? 'outside' : 'normal') + '" style="left:' + pos(r.current) + '%" data-tip="' + esc(o.firstLabel || 'Today') + ' ' + f(r.current, d.unit, d.dp) + '"></span>' +
         '</span>' +
         '<span class="rc-nums num">' + f(r.current, d.unit, d.dp) + (r.angled !== null && r.angled !== undefined ? ' / ' + f(r.angled, d.unit, d.dp) : '') +
-          (r.team !== null && r.team !== undefined ? ' <span class="soft">· team ' + f(r.team, d.unit, d.dp) + '</span>' : '') +
-          ' <span class="soft">· range ' + U.rangeText(r.range, d.unit, d.dp) + '</span></span>' +
+          (r.team !== null && r.team !== undefined ? ' <span class="soft">· group ' + f(r.team, d.unit, d.dp) + '</span>' : '') +
+          ' <span class="soft">· early ' + U.rangeText(r.range, d.unit, d.dp) + '</span></span>' +
       '</button>';
     }).join('') + '</div>';
   }
@@ -207,5 +208,25 @@ window.BioCharts = (function () {
     }).join('') + '</div>';
   }
 
-  return { points: points, days: days, pitch: pitch, wagon: wagon, release: release, scatter: scatter, rangeRows: rangeRows, timeline: timeline, bars: bars, bands: bands };
+  /* ---- today's group: one row per measure, every trialist of his kind today as a dot ------------
+     o: { rows: [{ def, items: [{ p, v }], me }], kind }   (no history: this is the comparison that exists) */
+  function group(o) {
+    return '<div class="rc-rows">' + o.rows.map(function (r) {
+      var d = r.def, vs = r.items.map(function (x) { return x.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), pad = (hi - lo || 1) * 0.15; lo -= pad; hi += pad;
+      var pos = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1); };
+      var mine = r.items.filter(function (x) { return x.p.id === r.me; })[0], n = r.items.length;
+      var higher = r.items.filter(function (x) { return x.v > mine.v; }).length, same = r.items.filter(function (x) { return x.v === mine.v; }).length - 1, rank = higher + 1;
+      var place = n < 2 ? 'only ' + o.kind.replace(/s$/, '') + ' today' : same === n - 1 ? 'same as the other ' + (n - 1)
+        : (same ? 'joint ' : '') + (rank === 1 ? 'highest of ' + n : rank + same === n ? 'lowest of ' + n : ordinal(rank) + ' highest of ' + n);
+      return '<button class="rc-row" type="button" data-key="' + d.key + '">' +
+        '<span class="rc-label">' + d.label + ' <span class="soft">' + d.unit + '</span></span>' +
+        '<span class="rangebar rc-bar">' + r.items.filter(function (x) { return x.p.id !== r.me; }).map(function (x) {
+          return '<span class="rb-dot open" style="left:' + pos(x.v) + '%" data-tip="' + esc(x.p.name + ' · ' + x.p.code + ' · ' + f(x.v, d.unit, d.dp)) + '"></span>';
+        }).join('') + '<span class="rb-dot normal me" style="left:' + pos(mine.v) + '%" data-tip="' + esc('Him · ' + f(mine.v, d.unit, d.dp)) + '"></span></span>' +
+        '<span class="rc-nums num">' + f(mine.v, d.unit, d.dp) + ' <span class="soft">· ' + place + '</span></span></button>';
+    }).join('') + '</div>';
+  }
+  function ordinal(n) { return n + (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+
+  return { group: group, points: points, days: days, pitch: pitch, wagon: wagon, release: release, scatter: scatter, rangeRows: rangeRows, timeline: timeline, bars: bars, bands: bands };
 })();

@@ -47,9 +47,9 @@ window.BioFindings = (function () {
       '<span><i class="ph ph-map-pin"></i><b>Venue</b> ' + S.venue + ', ' + S.time + '</span>' +
       '<span><i class="ph ph-rectangle"></i><b>Pitch</b> ' + nets.map(function (n) { return n.id + ': ' + n.pitch; }).join(' · ') + '</span>' +
       '<span><i class="ph ph-sun"></i><b>Weather</b> ' + S.weather + '</span></div>' +
-      '<p class="chart-note">Comparisons with his camp range use turf-net sessions only. Pitch, weather and venue are stored with every session.</p>';
+      '<p class="chart-note">Trial camp: no earlier sessions yet, so every comparison is within today, against his own first balls. That is not a target: a change is a prompt to watch the clip. His own range across sessions arrives in Camp 3 if he attends regularly.</p>';
   }
-  function rowsOf(p, area) { var rows = B.profile(p, area), o = {}; rows.forEach(function (r) { o[r.def.key] = r; }); o._ev = rows.meta; o._rows = rows; return o; }
+  function rowsOf(p, area) { var rows = B.profile(p, area), o = {}; rows.forEach(function (r) { o[r.def.key] = r; }); o._ev = rows.meta; o._rows = rows; o._p = p; o._area = area; return o; }
   function worstOf(r, filter) {
     var best = 0, score = -1;
     r.events.forEach(function (v, i) {
@@ -80,7 +80,9 @@ window.BioFindings = (function () {
   // second marker: the last 12 balls for bowlers, the ball angled across him for batters
   function rangeRowsOf(R, keys, o) {
     var last = o && o.second === 'Last 12';
-    return C.rangeRows({ rows: keys.map(function (k) { return last ? Object.assign({}, R[k], { angled: R[k].last12 }) : R[k]; }), firstLabel: o && o.first, secondLabel: o && o.second });
+    var kind = R._p ? B.KIND_LABEL[B.kindOf(R._p)] : 'group';
+    return C.rangeRows({ rows: keys.map(function (k) { var x = Object.assign({}, R[k], { team: R._p ? B.groupMean(R._p, R._area, k) : null }); if (last) x.angled = R[k].last12; return x; }),
+      firstLabel: o && o.first, secondLabel: o && o.second, teamLabel: 'Today\u2019s ' + kind + ', average' });
   }
 
   /* ============================================================================
@@ -99,7 +101,7 @@ window.BioFindings = (function () {
         clip: clipLate('runup'),
         body: function (ctx) {
           var overs = [1, 2, 3, 4, 5, 6, 7].map(function (o) { return ev.filter(function (e) { return e.over === o; }); });
-          return kpis([{ n: '42', label: 'Balls bowled', sub: 'plan 42' }, { n: '136.1', label: 'km/h, pace balls', sub: 'camp top 143.5' },
+          return kpis([{ n: '42', label: 'Balls bowled', sub: 'plan 42' }, { n: '136.1', label: 'km/h, pace balls', sub: 'fastest 137.2' },
                        { n: '7 of 37', label: 'False shots drawn', sub: 'of balls played' }, { n: '1', label: 'Possible dismissal' }]) +
             conditions(['Net 1']) +
             block('Over by over', [CAM.side, CAM.behind], table(
@@ -110,7 +112,7 @@ window.BioFindings = (function () {
                 return { i: o[0].i, cells: ['Over ' + (k + 1), o[0].plan, P07_BATTERS[k], '<span class="mono">' + o.map(function (e) { return e.type; }).join(' ') + '</span>', val(pace, '', 1).trim(), P07_ON_PLAN[k],
                   o.filter(function (e) { return e.outcome === 'false'; }).length, out(ru, R.runup.range, '', 2)] };
               }), { num: [4, 6, 7] }),
-              'Balls: S stock, SL slower ball (off-cutter), B bouncer, Y yorker, WY wide yorker. Pace and run-up leave out slower balls. On plan: Block 1 good length in the corridor, Block 2 8–10 m, Block 3 0–2 m. Red: outside his camp range. Select an over to play its first ball.');
+              'Balls: S stock, SL slower ball (off-cutter), B bouncer, Y yorker, WY wide yorker. Pace and run-up leave out slower balls. On plan: Block 1 good length in the corridor, Block 2 8–10 m, Block 3 0–2 m. Red: a change from his first 30 balls bigger than his own early variation. Select an over to play its first ball.');
         } },
 
       { id: 'workload', tab: 'Workload', no: '2.2', q: 'How much has he bowled, and how did today fit the build?', level: 'normal', cams: [],
@@ -157,29 +159,31 @@ window.BioFindings = (function () {
         } },
 
       { id: 'action', tab: 'Action', no: '2.5', q: 'Did his bowling action change late in the session?', level: 'outside', cams: [CAM.side, CAM.behind],
-        a: 'Yes, in his last two overs. His front leg bent more as it landed (158° to 153°) and his shoulders twisted further (24° to 28°). In earlier camp death overs his action held, so this is not just the ball types.',
-        insight: 'At D-6 he bowled the same yorkers and slower balls after 30 balls, and his action held. So the ball types alone do not explain today. The change came in the same balls where his pace and run-up speed dropped.',
+        a: 'Yes, in his last two overs. His front leg bent more as it landed (158° to 153°) and his shoulders twisted further (24° to 28°). No other pace bowler’s action changed late today.',
+        insight: 'He bowled yorkers and slower balls in overs 1 to 5 too, with his action holding, so the ball types alone do not explain it. The change came after 30 balls, in the same balls where his pace and run-up speed dropped: it looks like spell length.',
         limits: 'These describe how he bowled. They do not measure load on the back or predict injury. Review with the bowling coach and the physio.',
         foot: 'Angles from the 3D pose lifted from the synced side-on and behind-bowler cameras. Front knee: 180° is a fully straight leg.',
         clip: clipLate('front_knee'),
         body: function (ctx) {
           var twist = overMeans(ev, 'shoulder_twist');
-          return '<div class="rpt-video-note"><i class="ph ph-video-camera"></i>In the video above: the figure is this ball; the dashed outline is his usual action from his first 30 balls, laid over the top.</div>' +
+          return '<div class="rpt-video-note"><i class="ph ph-video-camera"></i>In the video above: the figure is this ball; the dashed outline is his action from his first 30 balls today, laid over the top.</div>' +
             block('What changed, in plain words', [CAM.side, CAM.behind], table(['Measure', 'Balls 1–30', 'Last 12', 'What it means'], [
               { key: 'front_knee', cells: ['Front knee when the front foot lands', '158°', out(153, R.front_knee.range, '°', 0), 'The front leg bends more as it lands, so less of his run-up energy goes up and into the ball.'] },
               { key: 'shoulder_twist', cells: ['Shoulder twist during the stride', '24°', out(28, R.shoulder_twist.range, '°', 0), 'His shoulders twist further away from the batter before coming back round. This is counter-rotation.'] },
               { key: 'side_bend', cells: ['Side-bend of the trunk at release', '42°', '42°', 'How far he leans to the side as he lets go. Unchanged.'] }], { num: [1, 2] })) +
             '<div class="rpt-two">' + block('Shoulder twist by over, today · degrees', [CAM.behind], C.points({ values: twist, labels: twist.map(function (_, k) { return 'Over ' + (k + 1); }), range: R.shoulder_twist.range, unit: '°', dp: 1,
-                axis: twist.map(function (_, k) { return { at: k, text: 'Over ' + (k + 1) }; }), big: true, height: 140 }), 'Shaded: his camp range.') +
-            block('Was it the death-over ball types? His earlier death blocks at camp', [], table(['Session', 'Balls before the block', 'Shoulder twist', 'Front knee', 'Pace km/h'],
-              [['D-13', 18, '25°', '158°', '135.7'], ['D-9', 24, '24°', '158°', '134.4'], ['D-6', 30, '24°', '157°', '136.0'], ['D-2', 24, '25°', '158°', '134.9'],
-               [{ v: '<b>Today</b>' }, 30, out(28, R.shoulder_twist.range, '°', 0), out(153, R.front_knee.range, '°', 0), '133.6']], { num: [1, 2, 3, 4] })) + '</div>' +
-            block('Every action measure against his camp range', [CAM.side, CAM.behind], rangeRowsOf(R, ['rear_hip', 'shoulder_twist', 'front_knee', 'pelvis', 'separation', 'side_bend'], { first: 'Session', second: 'Last 12' }).replace(/x/, 'x'),
-              'Filled dot: session average. Open circle: his last 12 balls. Shaded: his camp range. Rear hip and pelvis come from the RR doc’s action markers and are still being baselined. Select a measure to see it on the figure.');
+                axis: twist.map(function (_, k) { return { at: k, text: 'Over ' + (k + 1) }; }), big: true, height: 140 }), 'Shaded: his range over his first 30 balls.') +
+            block('Today\u2019s pace bowlers, early against late in the spell', [], table(['Bowler', 'Shoulder twist, first 30', 'Last 12', 'Front knee, first 30', 'Last 12'],
+              B.players.filter(function (b) { return b.role === 'pace'; }).map(function (b) {
+                var Rb = rowsOf(b, 'bowling'), tw = Rb.shoulder_twist, kn = Rb.front_knee;
+                return [b.code + ' · ' + b.name, val(tw.first30, '°', 0), out(tw.last12, tw.range, '°', 0), val(kn.first30, '°', 0), out(kn.last12, kn.range, '°', 0)];
+              }), { num: [1, 2, 3, 4] }), 'Red: his last 12 balls outside his own range over his first 30. Only he changed.') + '</div>' +
+            block('Every action measure against his first 30 balls', [CAM.side, CAM.behind], rangeRowsOf(R, ['rear_hip', 'shoulder_twist', 'front_knee', 'pelvis', 'separation', 'side_bend'], { first: 'Session', second: 'Last 12' }).replace(/x/, 'x'),
+              'Filled dot: today\u2019s average. Open circle: his last 12 balls. Shaded: his range over his first 30 balls. Tick: today\u2019s pace bowlers, average. Select a measure to see it on the figure.');
         } },
 
       { id: 'separation', tab: 'Separation', no: '2.6', q: 'Did he keep the gap between hips and shoulders that gives him his pace?', level: 'outside', cams: [CAM.side, CAM.behind], testing: true,
-        a: 'Until his last over. His separation fell from about 38° to 31°, below his camp range, and those balls were 1.3 km/h slower. Every other bowler stayed inside his own range.',
+        a: 'Until his last over. His separation fell from about 38° over his first 30 balls to 31° in his last over, and those balls were 1.3 km/h slower. No other bowler\u2019s separation changed like that today.',
         insight: 'He held 38° for five overs and dropped to 31° in his last. On the 8 pace balls below his range he averaged 134.4 km/h, against 135.8 on the rest. Less spring, less pace.',
         coach: 'The drop came in the same over as his bigger shoulder twist. Both point to the same thing: late in the spell his hips and shoulders turned together instead of in sequence.',
         foot: 'Separation: angle between the line through both hips and the line through both shoulders at front-foot contact, seen from above. From the 3D pose lift across the synced cameras.',
@@ -191,13 +195,13 @@ window.BioFindings = (function () {
           });
           return '<div class="rpt-what"><b>What it is.</b> When the front foot lands, a good action has the hips already turning towards the batter while the shoulders stay side-on. The gap between the two is like a wound-up spring. It unwinds into the ball. Coaches see it as the biggest single driver of pace for quicks and of revolutions for spinners.</div>' +
             '<div class="rpt-two">' + block('By over · degrees', [CAM.side, CAM.behind], C.points({ values: sep, labels: sep.map(function (_, k) { return 'Over ' + (k + 1); }), range: R.separation.range, unit: '°', dp: 0,
-                axis: sep.map(function (_, k) { return { at: k, text: 'Over ' + (k + 1) }; }), big: true, height: 150 }), 'Shaded: his camp range.') +
+                axis: sep.map(function (_, k) { return { at: k, text: 'Over ' + (k + 1) }; }), big: true, height: 150 }), 'Shaded: his range over his first 30 balls.') +
             block('Separation against pace, every ball', [], C.scatter({ pts: pts, x: [28, 44], y: [128, 140], vline: R.separation.range[0], xLabel: 'shoulder-hip separation, degrees', yLabel: 'km/h', label: 'Separation against pace' }),
-              'Slower balls left out. Dashed line: the bottom of his camp range. Red: below it.') + '</div>' +
-            block('Every bowler, pace and spin', [], table(['Bowler', 'Style', 'Session', 'Last 12', 'Camp range'], bowlers.map(function (b) {
+              'Slower balls left out. Dashed line: the bottom of his range over his first 30 balls. Red: below it.') + '</div>' +
+            block('Every bowler today, pace and spin', [], table(['Bowler', 'Style', 'Today', 'Last 12', 'First 30 balls'], bowlers.map(function (b) {
               var r = B.profile(b, 'bowling').filter(function (x) { return x.def.key === 'separation'; })[0];
               return [b.code + ' · ' + b.name, b.style, r.current + '°', out(r.last12, r.range, '°', 0), U.rangeText(r.range, '°', 0)];
-            }), { num: [2, 3] }), 'Spinners use less separation than quicks, so each bowler is compared with his own range.');
+            }), { num: [2, 3] }), 'Spinners use less separation than quicks, so each bowler is compared with his own first 30 balls.');
         } },
 
       { id: 'release', tab: 'Release', no: '2.7', q: 'Where does he let go of the ball, and did it move?', level: 'watch', cams: [CAM.behind, CAM.side],
@@ -247,7 +251,7 @@ window.BioFindings = (function () {
     var angledIdx = function (k) { return { area: 'batting', i: worstOf(R[k], function (i) { return ev[i].faced === 'angled'; }), key: k }; };
     return [
       { id: 'session', tab: 'Session', no: '3.1', q: 'What did he face, and how did he handle each bowler?', level: 'watch', cams: [CAM.front, CAM.behind],
-        a: '81% control with 8 false shots, above his camp range of 11–15%. Most came against D1-P09 in Block 1 and against spin at the death.',
+        a: '81% control with 8 false shots, the most of today\u2019s batters. Most came against D1-P09 in Block 1 and against spin at the death.',
         foot: 'Left-handed opener. Block 1 in Net 1 (D1-P07, D1-P09), Block 2 in Net 2 (D1-P08, D1-P10), Block 3 in Net 3 (D1-P11, D1-P12).',
         clip: { area: 'batting', i: 12, key: 'foot_across' },
         body: function () {
@@ -304,20 +308,20 @@ window.BioFindings = (function () {
         } },
 
       { id: 'technique', tab: 'Technique', no: '3.4', q: 'How did his technique look today, from stance to finish?', level: 'outside', cams: [CAM.front, CAM.side], testing: true,
-        a: 'Mostly close to his normal and to the team. On one ball, right-arm pace angled across him, his head, front foot and bat all moved well outside his range.',
-        insight: 'Across everything he played, most measures sit near his own normal and the team average. Just outside his range: front-foot stride, front foot lands across the line, head off the line of the ball, balance held at finish. The open circles are the story: on the ball angled across him, first movement, head drift, head ahead of front knee, weight forward and bat across the line also move outside his range at once.',
+        a: 'Mostly close to his first 30 balls and to today\u2019s batters. On one ball, right-arm pace angled across him, his head, front foot and bat all moved well away from where they were on other pace.',
+        insight: 'Across everything he played, most measures sit near his first 30 balls and today\u2019s batters\u2019 average. The open circles are the story: on the ball angled across him, first movement, head drift, head ahead of front knee, weight forward and bat across the line all move away from where they are on other pace, at once.',
         foot: 'Head and body measures from 3D pose lifted from the synced front-on and side-on cameras. Bat path from the bat’s tracked position in the last 0.1 s before contact.',
         clip: angledIdx('head_off_line'),
         body: function () {
           return '<div class="rpt-steps"><span><b>1</b> Stance</span><span><b>2</b> First movement</span><span><b>3</b> Stride</span><span><b>4</b> Contact</span><span><b>5</b> Finish</span></div>' +
-            block('Today against his own range and the team', [CAM.front, CAM.side], rangeRowsOf(R, ['stance', 'first_move', 'head_still', 'stride', 'foot_across', 'head_drift', 'head_ahead', 'weight_fwd', 'head_off_line', 'bat_across', 'balance'], { first: 'All balls', second: 'Ball angled across him' }),
-              'Filled dot: all balls played. Open circle: the ball angled across him (right-arm pace, full or good, on the stumps or in his corridor; 14 balls). Tick: team average across the six batters. Shaded: his camp range, lowest to highest of his session averages over 12 sessions. Select a measure to see it on the figure.') +
+            block('Today against his first 30 balls and today\u2019s batters', [CAM.front, CAM.side], rangeRowsOf(R, ['stance', 'first_move', 'head_still', 'stride', 'foot_across', 'head_drift', 'head_ahead', 'weight_fwd', 'head_off_line', 'bat_across', 'balance'], { first: 'All balls', second: 'Ball angled across him' }),
+              'Filled dot: all balls played. Open circle: the ball angled across him (right-arm pace, full or good, on the stumps or in his corridor; 14 balls). Tick: today\u2019s batters, average. Shaded: his range over his first 30 balls (no earlier sessions yet). Select a measure to see it on the figure.') +
             block('What each measure means', [], table(['Measure', 'Meaning'], R._rows.map(function (r) { return { key: r.def.key, cells: [r.def.label, r.def.define] }; })));
         } },
 
       { id: 'bytype', tab: 'By ball type', no: '3.5', q: 'Does his technique change depending on what is bowled at him?', level: 'outside', cams: [CAM.front, CAM.side], testing: true,
-        a: 'Yes, on two ball types. Against the quickest balls his head is still moving at release. Against right-arm pace angled across him, his front foot and head go across the line. Everything else stays inside his normal.',
-        insight: 'Two rows stand out. Against the quickest balls his head is moving at release, because his first movement starts late. Against right-arm pace angled across him, his front foot lands across the line and his head follows it off the line. Against left-arm pace, wrist-spin and the short ball his set-up stays inside his normal. Off-spin shows a smaller version of the head position, 8 cm off the line.',
+        a: 'Yes, on two ball types. Against the quickest balls his head is still moving at release. Against right-arm pace angled across him, his front foot and head go across the line. Against everything else his set-up looks the same.',
+        insight: 'Two rows stand out. Against the quickest balls his head is moving at release, because his first movement starts late. Against right-arm pace angled across him, his front foot lands across the line and his head follows it off the line. Against left-arm pace, wrist-spin and the short ball his set-up looks the same as on other balls. Off-spin shows a smaller version of the head position, 8 cm off the line.',
         foot: 'Ball types from release speed, bowler’s arm and where the ball pitched. Measures are averages over balls played of that type.',
         clip: angledIdx('foot_across'),
         body: function () {
@@ -329,15 +333,15 @@ window.BioFindings = (function () {
               out(m('head_still', 0), R.head_still.range, '', 0), out(m('head_drift', 0), R.head_drift.range, '', 0), out(m('foot_across', 0), R.foot_across.range, '', 0),
               out(m('weight_fwd', 0), R.weight_fwd.range, '', 0), out(m('head_off_line', 0), R.head_off_line.range, '', 0), e.filter(function (x) { return x.outcome === 'false'; }).length] };
           });
-          return '<div class="rpt-video-note"><i class="ph ph-video-camera"></i>In the video above: his skeleton and the ball on every frame; the dashed outline is where he usually is on other pace balls.</div>' +
+          return '<div class="rpt-video-note"><i class="ph ph-video-camera"></i>In the video above: his skeleton and the ball on every frame; the dashed outline is where he is on other pace balls today.</div>' +
             block('His technique by ball type', [CAM.front, CAM.side], table(['Ball type', 'Played', 'Head still at release, cm/s', 'Head drifts off, cm', 'Front foot across, cm', 'Weight forward, %', 'Head off the line, cm', 'False shots'], rows, { num: [1, 2, 3, 4, 5, 6, 7] }),
-              'Red: outside his camp range in the direction that matters. — : too few balls, or back-foot shots where front-foot measures do not apply. Select a row to play a ball of that type.');
+              'Red: differs from his first 30 balls by more than his early variation, in the direction that matters. — : too few balls, or back-foot shots where front-foot measures do not apply. Select a row to play a ball of that type.');
         } },
 
       { id: 'quick', tab: 'Against 140+', no: '3.6', q: 'Against the quickest balls, does he get set in time?', level: 'watch', cams: [CAM.front, CAM.side],
-        a: 'Less well. Above 140 km/h he starts his first movement later, is still moving at release, and has about 105 ms less time set before the ball reaches him. He has done this all camp.',
+        a: 'Less well. Above 140 km/h he starts his first movement later, is still moving at release, and has about 105 ms less time set before the ball reaches him. It happened on all 5 of those balls.',
         insight: 'Good batters start their first movement just before the bowler lets go, so they are still and watching at release. Against balls up to 140 km/h he does that more often than not. Against the quickest balls he starts about 54 ms later, his head is moving faster at release, and he gets about 105 ms less time set. The ball takes about half a second to reach him, so he loses about 21% of the time he has to watch it.',
-        limits: 'Only 5 balls today were above 140 km/h, all from one bowler. The camp history is what makes this a pattern.',
+        limits: 'Only 5 balls today were above 140 km/h, all from one bowler. One day is not yet a pattern: Camp 2 will show whether it holds.',
         foot: 'Times are from the bowler’s release frame on the side-on 120 fps camera. Ball arrival from release speed and the distance from release to the batter’s crease.',
         clip: { area: 'batting', i: 12, key: 'first_move' },
         body: function () {
@@ -347,8 +351,9 @@ window.BioFindings = (function () {
               'First movement: his press back and across, from the first frame his back foot moves to the frame it settles. Set and watching: from the end of that movement until the ball reaches the bat.') +
             '<div class="rpt-two">' + block('The same thing in numbers', [], table(['', 'Up to 140', 'Above 140'], [['First movement starts, ms before release', 112, { v: 58, cls: 'out-val' }], ['Already still when the ball is released', '14 of 25', { v: '0 of 5', cls: 'out-val' }],
                 ['Head movement at release, cm/s', '8.9', { v: '14.4', cls: 'out-val' }], ['Time set before the ball arrives, ms', 555, { v: 450, cls: 'out-val' }], ['Front-foot stride, cm', 73, { v: 59, cls: 'out-val' }], ['False shots', '3 of 21', '1 of 4']], { num: [1, 2] })) +
-            block('First movement against 140+ at camp', [], table(['Session', 'ms before release'], [['D-20', 68], ['D-13', 54], ['D-6', 70], ['D-2', 61], [{ v: '<b>Today</b>' }, 58]], { num: [1] }),
-              'He has started 54–70 ms before release against this pace all camp. So this is how he plays the quickest bowling, not a one-off.') + '</div>';
+            block('Today\u2019s batters, first movement', [], table(['Batter', 'ms before release, all balls'], B.players.filter(function (b) { return !B.isBowler(b); }).map(function (b) {
+                return [b.code + ' · ' + b.name + (b.id === p.id ? ' <span class="soft">(him)</span>' : ''), rowsOf(b, 'batting').first_move.current];
+              }), { num: [1] }), 'Across all balls he starts as early as the others. It is only against 140+ that he is late.') + '</div>';
         } },
 
       { id: 'issue', tab: 'Falling across', no: '3.7', q: 'Is there one movement pattern behind his false shots against pace?', level: 'outside', cams: [CAM.front, CAM.side], testing: true,
@@ -360,13 +365,13 @@ window.BioFindings = (function () {
         foot: 'Ball angled across him: right-arm pace, full or good length, on the stumps or 11.5–40 cm outside his off stump. Other pace: everything else from pace that he played.',
         clip: { area: 'batting', i: 12, key: 'foot_across' },
         body: function () {
-          return block('The chain, step by step', [CAM.front, CAM.side], table(['Step', 'Other pace (11)', 'Angled across (14)', 'His range'], [
-              { key: 'foot_across', cells: ['1. Front foot lands across the line, cm', 5, out(15, R.foot_across.range, '', 0), '2–9'] },
-              { key: 'head_drift', cells: ['2. Head drifts to the off side, cm', '2.4', out(7.2, R.head_drift.range, '', 1), '2.0–4.6'] },
-              { key: 'head_ahead', cells: ['3. Head ahead of front knee, cm', 2, out(-3, R.head_ahead.range, '', 0), '0–5'] },
-              { key: 'weight_fwd', cells: ['&nbsp;&nbsp;&nbsp;Weight forward at contact, %', 72, out(62, R.weight_fwd.range, '', 0), '64–73'] },
-              { key: 'bat_across', cells: ['4. Bat comes across the line, cm', 3, out(6, R.bat_across.range, '', 0), '1–4'] },
-              { key: 'head_off_line', cells: ['&nbsp;&nbsp;&nbsp;Head off the line of the ball, cm', '6.9', out(10.7, R.head_off_line.range, '', 1), '5.2–7.4'] },
+          return block('The chain, step by step', [CAM.front, CAM.side], table(['Step', 'Other pace (11)', 'Angled across (14)', 'First 30 balls'], [
+              { key: 'foot_across', cells: ['1. Front foot lands across the line, cm', 5, { v: 15, cls: 'out-val' }, U.rangeText(R.foot_across.range, '', 0)] },
+              { key: 'head_drift', cells: ['2. Head drifts to the off side, cm', '2.4', { v: '7.2', cls: 'out-val' }, U.rangeText(R.head_drift.range, '', 1)] },
+              { key: 'head_ahead', cells: ['3. Head ahead of front knee, cm', 2, { v: -3, cls: 'out-val' }, U.rangeText(R.head_ahead.range, '', 0)] },
+              { key: 'weight_fwd', cells: ['&nbsp;&nbsp;&nbsp;Weight forward at contact, %', 72, { v: 62, cls: 'out-val' }, U.rangeText(R.weight_fwd.range, '', 0)] },
+              { key: 'bat_across', cells: ['4. Bat comes across the line, cm', 3, { v: 6, cls: 'out-val' }, U.rangeText(R.bat_across.range, '', 0)] },
+              { key: 'head_off_line', cells: ['&nbsp;&nbsp;&nbsp;Head off the line of the ball, cm', '6.9', { v: '10.7', cls: 'out-val' }, U.rangeText(R.head_off_line.range, '', 1)] },
               ['False shots', '0 of 11', { v: '4 of 14', cls: 'out-val' }, '']], { num: [1, 2] }), 'Select a step to see it on the figure.');
         },
         clips: [{ i: 0, key: 'foot_across', title: 'Clip 1 · Beaten off D1-P09', meta: 'Cover drive, full length, front foot 17 cm across · Net 1 · 0:32:57' },
@@ -406,10 +411,10 @@ window.BioFindings = (function () {
             block('By week', [], table(['Week', 'Balls'], L.weeks.map(function (w, k) { return ['Week ' + (k + 1), w]; }), { num: [1] })) + '</div>';
         } },
       { id: 'action', tab: 'Action', no: '', q: 'Did his action hold through the spell?', level: allNormal ? 'normal' : 'watch', cams: [CAM.side, CAM.behind],
-        a: allNormal ? 'Yes. Every action measure stayed inside his camp range, first ball to last.' : 'Mostly. See the measures below.',
+        a: allNormal ? 'Yes. His last 12 balls looked like his first 30 on every action measure.' : 'Mostly. On the measures marked below, his last 12 balls differ from his first 30 by more than his own early variation.',
         limits: 'These describe how he bowled. They do not measure load on the back or predict injury.', clip: first('separation'),
         body: function (ctx) {
-          return block('Every action measure against his camp range', [CAM.side, CAM.behind], rangeRowsOf(R, ['runup', 'rear_hip', 'shoulder_twist', 'front_knee', 'pelvis', 'separation', 'side_bend'], { first: 'Session', second: 'Last 12' })) +
+          return block('Every action measure against his first 30 balls', [CAM.side, CAM.behind], rangeRowsOf(R, ['runup', 'rear_hip', 'shoulder_twist', 'front_knee', 'pelvis', 'separation', 'side_bend'], { first: 'Session', second: 'Last 12' })) +
             typeLegend(p.role === 'spin' ? ['S', 'V'] : ['S', 'SL', 'B', 'Y']) +
             block('Release speed, ball by ball · km/h', [CAM.side], ballSeries(ev, 'pace', R.pace.def, { current: ctx.i, range: R.pace.range }));
         } }
@@ -421,9 +426,9 @@ window.BioFindings = (function () {
     var first = function (k) { return { area: 'batting', i: worstOf(R[k]), key: k }; };
     return [
       { id: 'session', tab: 'Session', no: '', q: 'What did he face, and how did he handle each bowler?', level: 'normal', cams: [CAM.front, CAM.behind],
-        a: ctrl + '% control from ' + played.length + ' balls played, with ' + fs + ' false shots. Inside his camp range.', clip: first('head_off_line'),
+        a: ctrl + '% control from ' + played.length + ' balls played, with ' + fs + ' false shots.', clip: first('head_off_line'),
         body: function () {
-          var by = ['p07', 'p08', 'p09', 'p10', 'p11', 'p12'].map(function (id) {
+          var by = B.players.filter(B.isBowler).map(function (b) { return b.id; }).filter(function (id) { return ev.some(function (x) { return x.opp === id; }); }).map(function (id) {   // the bowlers of his day
             var b = B.byId(id), e = ev.filter(function (x) { return x.opp === id; }), pl = e.filter(function (x) { return x.outcome !== 'left'; });
             return { i: e[0].i, cells: [b.code + ' · ' + b.name, b.style, e.length, e.length - pl.length, Math.round(100 * pl.filter(function (x) { return x.outcome === 'control'; }).length / (pl.length || 1)) + '%', e.filter(function (x) { return x.outcome === 'false'; }).length] };
           });
@@ -431,10 +436,10 @@ window.BioFindings = (function () {
             block('By bowler', [CAM.front, CAM.behind], table(['Bowler', 'Style', 'Faced', 'Left', 'Control', 'False shots'], by, { num: [2, 3, 4, 5] }));
         } },
       { id: 'technique', tab: 'Technique', no: '', q: 'How did his technique look today, from stance to finish?', level: 'normal', cams: [CAM.front, CAM.side], testing: true,
-        a: 'Close to his normal and to the team on every measure.', clip: first('foot_across'),
+        a: 'Steady through the day, and close to today\u2019s batters on every measure.', clip: first('foot_across'),
         body: function () {
-          return block('Today against his own range and the team', [CAM.front, CAM.side], rangeRowsOf(R, ['stance', 'first_move', 'head_still', 'stride', 'foot_across', 'head_drift', 'head_ahead', 'weight_fwd', 'head_off_line', 'bat_across', 'balance'], { first: 'All balls', second: 'Ball angled across him' }),
-            'Filled dot: all balls played. Open circle: the ball angled across him. Tick: team average. Shaded: his camp range.');
+          return block('Today against his first 30 balls and today\u2019s batters', [CAM.front, CAM.side], rangeRowsOf(R, ['stance', 'first_move', 'head_still', 'stride', 'foot_across', 'head_drift', 'head_ahead', 'weight_fwd', 'head_off_line', 'bat_across', 'balance'], { first: 'All balls', second: 'Ball angled across him' }),
+            'Filled dot: all balls played. Open circle: the ball angled across him. Tick: today\u2019s batters, average. Shaded: his range over his first 30 balls.');
         } },
       { id: 'pitch', tab: 'Pitch', no: '', q: 'Which balls drew his false shots?', level: 'normal', cams: [CAM.behind],
         a: fs + ' false shots from ' + played.length + ' played, spread across ball types.', clip: first('head_off_line'),
@@ -482,7 +487,7 @@ window.BioFindings = (function () {
     var R = rowsOf(p, 'running'), L = B.runningLoad(p), flagged = R._rows.filter(function (r) { return r.level !== 'normal'; })[0];
     var DD = B.deliveries(p), fastRun = DD.length ? DD.reduce(function (m, d) { return d.maxRunup > m.maxRunup ? d : m; }) : null;
     return { id: 'running', area: 'running', tab: 'Running', no: '', q: 'How much did he run, speed up and slow down, and is he moving evenly left and right?', level: flagged ? flagged.level : 'normal', cams: [CAM.side],
-      a: F.num(L.distance) + ' m, ' + L.sprints + ' sprints, ' + L.accels + ' accelerations and ' + L.decels + ' decelerations, top speed ' + L.topSpeed + ' km/h. ' + (flagged ? flagged.flag.text + '.' : 'Left and right inside his camp range.'),
+      a: F.num(L.distance) + ' m, ' + L.sprints + ' sprints, ' + L.accels + ' accelerations and ' + L.decels + ' decelerations, top speed ' + L.topSpeed + ' km/h. ' + (flagged ? flagged.flag.text + '.' : 'Left and right even through the day.'),
       clip: fastRun ? { area: 'bowling', i: fastRun.i, key: 'runup' } : { area: 'running', i: flagged ? worstOf(flagged) : 0, key: flagged ? flagged.def.key : 'contact_lr' },
       clipTitle: fastRun ? 'His fastest run-up · ' + fastRun.label : null,
       body: function () {
@@ -502,16 +507,16 @@ window.BioFindings = (function () {
             { num: [1, 2] }), 'Counted from the tracking data whenever his speed changes faster than 1 m/s². Decelerations put more load through the legs than accelerations, so the high band matters most.') +
           block('Work and load', [], kpis([{ n: '1 : ' + (1 / L.workRest).toFixed(1), label: 'Work : rest' }, { n: F.num(L.energy), label: 'Energy, kcal' },
                                            { n: F.num(L.hml), label: 'High metabolic load distance, m' }, { n: L.loadIdx, label: 'Load index' }])) +
-          block('Left vs right, against his camp range', [CAM.side], rangeRowsOf(R, ['stride_lr', 'contact_lr', 'landing_lr', 'pushoff_lr', 'top_speed'], { first: 'Session' }));
+          block('Left vs right, against his first sprints today', [CAM.side], rangeRowsOf(R, ['stride_lr', 'contact_lr', 'landing_lr', 'pushoff_lr', 'top_speed'], { first: 'Session' }));
       } };
   }
   function fielding(p) {
     var R = rowsOf(p, 'fielding');
     return { id: 'fielding', area: 'fielding', tab: 'Fielding', no: '', q: 'How did he throw in the fielding drill?', level: 'normal', cams: [CAM.side, CAM.behind], testing: true,
-      a: '12 throws in the ' + S.fieldingDrill.toLowerCase() + '. Throw speed ' + R.throw_speed.current + ' km/h; mechanics inside his camp range.',
-      limits: 'Throwing mechanics arrive from Camp 2 in the RR plan and are still being baselined.',
+      a: '12 throws in the ' + S.fieldingDrill.toLowerCase() + '. Throw speed ' + R.throw_speed.current + ' km/h; mechanics steady from first throw to last.',
+      limits: 'Throwing mechanics arrive from Camp 2 in the RR plan.',
       clip: { area: 'fielding', i: worstOf(R.arm_angle), key: 'arm_angle' },
-      body: function () { return block('Throwing, against his camp range', [CAM.side, CAM.behind], rangeRowsOf(R, ['plant', 'arm_angle', 'elbow', 'trunk_rot', 'throw_speed'], { first: 'Session' })); } };
+      body: function () { return block('Throwing, against his first throws today', [CAM.side, CAM.behind], rangeRowsOf(R, ['plant', 'arm_angle', 'elbow', 'trunk_rot', 'throw_speed'], { first: 'Session' })); } };
   }
 
   var CACHE = {};

@@ -26,15 +26,15 @@ window.BioAttention = (function () {
     foot_across: 'Review his false shots against right-arm pace with the batting coach',
     head_off_line: 'Review his head position at contact with the batting coach',
     head_drift: 'Review his head position at contact with the batting coach',
-    first_move: 'Check his trigger against 140+ in the next nets',
-    landing_lr: 'Watch it in the next running drill and tell the physio if it stays',
-    contact_lr: 'Watch it in the next running drill and tell the physio if it stays',
+    first_move: 'Check his trigger against 140+ in the next camp',
+    landing_lr: 'Tell the physio, and watch it in his next running drill',
+    contact_lr: 'Tell the physio, and watch it in his next running drill',
     load: 'Plan a lighter next session'
   };
   var cache = null;
 
   function build(p) {
-    var secs = Fd.forPlayer(p), load = B.bowlingLoad(p);
+    var secs = Fd.forPlayer(p), load = null;                 // no 7-day vs 4-week load for trialists (arrives in preseason)
     var levels = secs.map(function (s) { return s.level; }).concat(load ? [load.level] : []);
     var status = levels.indexOf('outside') > -1 ? 'outside' : levels.indexOf('watch') > -1 ? 'watch' : 'normal';
     var items = secs.filter(function (s) { return s.level !== 'normal' && s.id !== 'session' && s.clip && s.clip.key; }).map(function (s) {
@@ -66,7 +66,7 @@ window.BioAttention = (function () {
     var l = x.lead; if (!l) return '';
     if (l.key === 'load') return 'Bowling load up: <b>' + x.load.ratio.toFixed(2) + '</b> × his usual' + (plain ? '' : ' <span class="soft">· last 7 days against the last 28</span>');
     var d = l.row.def;
-    return d.label + ': <b>' + U.val(l.v, d.unit, d.dp) + '</b> <span class="soft">· his usual ' + U.rangeText(l.row.range, d.unit, d.dp) + '</span>';
+    return d.label + ': <b>' + U.val(l.v, d.unit, d.dp) + '</b> <span class="soft">· his ' + l.row.earlyLabel + ' ' + U.rangeText(l.row.range, d.unit, d.dp) + '</span>';
   }
   function hrefOf(x) {
     var l = x.lead; if (!l) return U.playerUrl(x.p.id);

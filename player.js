@@ -76,10 +76,26 @@
   var current = sec(params.get('s')) || (group ? openerOf(group) : worstIn(allSections));
   /* The video sits on the Biomechanics tab only (running and bowling need no angles) */
   var heroSec = document.getElementById('heroSec');
+
+  /* Against today's group (Biomechanics): no history yet, so this is the comparison a coach can act on */
+  var groupSec = document.getElementById('groupSec');
+  (function () {
+    var area = B.isBowler(pl) ? 'bowling' : 'batting', kind = B.KIND_LABEL[B.kindOf(pl)];
+    var KEYS = area === 'bowling' ? ['rear_hip', 'shoulder_twist', 'front_knee', 'pelvis', 'separation', 'side_bend', 'rel_height']
+                                  : ['stride', 'foot_across', 'head_drift', 'head_ahead', 'weight_fwd', 'head_off_line', 'balance'];
+    var rows = KEYS.map(function (k) { return { def: B.DEF[k], items: B.groupOf(pl, area, k), me: pl.id }; }).filter(function (r) { return r.def && r.items.length; });
+    var n = rows.length ? rows[0].items.length : 0;
+    document.getElementById('groupTitle').textContent = 'Against today\u2019s ' + kind;
+    document.getElementById('groupNote').textContent = n > 1 ? 'His average today against the other ' + (n - 1) + ' ' + kind + ' on ' + S.id + ' · filled dot: him · select a measure to see it on his ball'
+                                                              : 'He was the only one of his kind on ' + S.id + ' · the comparison fills in as more trialists are recorded';
+    document.getElementById('groupCard').innerHTML = window.BioCharts.group({ rows: rows, kind: kind });
+    if (rows.length) groupSec.dataset.has = '1';
+    groupSec.addEventListener('click', function (e) { var k = e.target.closest('[data-key]'); if (k && hero) { if (hero.state.area === area) hero.select(k.dataset.key); else hero.load({ area: area, i: hero.state.i, key: k.dataset.key }); heroEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+  })();
   function heroOn() { return group === 'biomech'; }
   function setGroup(g) {
     group = g; sections = inGroup(g); if (groupOf(current.id) !== g) current = openerOf(g);
-    heroSec.hidden = !heroOn(); if (!heroOn() && typeof hero !== 'undefined' && hero) hero.pause();
+    heroSec.hidden = !heroOn(); groupSec.hidden = !heroOn() || !groupSec.dataset.has; if (!heroOn() && typeof hero !== 'undefined' && hero) hero.pause();
     renderFocus(view === 'profile' ? 'profile' : g);
   }
   setGroup(group || groupOf(current.id));
@@ -142,8 +158,8 @@
       return '<button class="mrow' + (d.key === st.key ? ' active' : '') + '" type="button" data-key="' + d.key + '">' +
         '<span class="mr-top"><span class="mr-name">' + d.label + '</span><span class="mr-val">' + val(v, d.unit, d.dp) + '</span></span>' +
         U.rangeBar(v, r.range, r.events.filter(function (x) { return x !== null; }), lv) +
-        '<span class="mr-foot"><span>Camp range ' + rangeText(r.range, d.unit, d.dp) + '</span>' +
-          (lv === 'outside' ? '<span class="mr-out">Outside his range</span>' : '<span>' + signed(Math.round((v - r.usual) * 10) / 10, d.unit, d.dp) + ' vs usual</span>') + '</span></button>';
+        '<span class="mr-foot"><span>His ' + r.earlyLabel + ' today ' + rangeText(r.range, d.unit, d.dp) + '</span>' +
+          '<span' + (lv === 'outside' ? ' class="mr-out"' : '') + '>' + signed(Math.round((v - r.usual) * 10) / 10, d.unit, d.dp) + ' vs his ' + r.earlyLabel + '</span></span></button>';
     }).join('');
   }
   function markRow() { [].forEach.call(momRows.children, function (b) { b.classList.toggle('active', b.dataset.key === hero.state.key); }); }
